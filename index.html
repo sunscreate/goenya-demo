@@ -65,6 +65,24 @@
         } catch (e) { ng(e); }
       });
     };
+    // どこから来たかを数える（?from=dm・card など。最初に来たときの入口を端末に覚える）。本番のアドレスだけ・中身は送らない
+    (function () {
+      var U = 'https://pkgqeircrgzsqtmiyywv.supabase.co/rest/v1/rpc/sonoba_event', K = 'sb_publishable_No3R3AVVRPybIdQL6TtQpw_OdCEJLLw';
+      var on = location.hostname === 'sonoba-repo.vercel.app' && window.top === window;
+      var ls = function (k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
+      var sid = ls('sonoba_sid'); if (!sid) { sid = Math.random().toString(36).slice(2, 12); ls('sonoba_sid', sid); }
+      var q = new URLSearchParams(location.search), ua = navigator.userAgent.toLowerCase();
+      var now = q.get('from') || q.get('utm_source') || (q.get('start') === 'pc' ? 'pc' : '') ||
+        (/tiktok/.test(ua) ? 'tiktok' : /instagram/.test(ua) ? 'instagram' : /fban|fbav/.test(ua) ? 'facebook' : /line\//.test(ua) ? 'line' : '') ||
+        (document.referrer && document.referrer.indexOf(location.host) < 0 ? document.referrer.split('/')[2] : '');
+      var src = ls('sonoba_src'); if (!src || (now && now !== 'pc' && src === 'direct')) { src = now || 'direct'; ls('sonoba_src', src); }
+      var dev = /iphone|ipad|android/.test(ua) ? 'phone' : 'pc';
+      window.sonobaTrack = function (ev) {
+        if (!on) return;
+        try { fetch(U, { method: 'POST', keepalive: true, headers: { apikey: K, 'content-type': 'application/json' }, body: JSON.stringify({ ev: ev, src: src, dev: dev, sid: sid }) }); } catch (e) {}
+      };
+      window.sonobaTrack('view');
+    })();
   </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
