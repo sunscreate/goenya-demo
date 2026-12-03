@@ -1,0 +1,32 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>その場レポ 入口の数</title>
+<style>
+:root{--bg:#f1f3f2;--card:#fff;--ink:#1d2327;--sub:#5b6670;--line:#d9dee2;--sig:#f2c200;--navy:#15233f}
+@media (prefers-color-scheme:dark){:root{--bg:#11161d;--card:#1a212b;--ink:#eef1f3;--sub:#a9b4bd;--line:#2c3642}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Hiragino Sans",sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}h1{font-size:22px;margin:4px 0}h2{font-size:17px;margin:22px 0 8px}.muted{color:var(--sub);font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.k{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}.k b{display:block;font-size:28px;font-variant-numeric:tabular-nums}.k span{font-size:13px;color:var(--sub)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:14px}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}th{color:var(--sub)}
+select,button,input{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}button{background:var(--sig);color:var(--navy);border:0;font-weight:700}.row{display:flex;gap:8px;flex-wrap:wrap}
+</style></head><body><main>
+<h1>その場レポ 入口の数</h1><p class="muted" id="sub">読み込み中…</p>
+<div class="row"><select id="days"><option value="7">7日間</option><option value="30" selected>30日間</option><option value="90">90日間</option><option value="365">1年</option></select><button id="re">更新</button></div>
+<div id="out"></div>
+<div id="keybox" hidden><h2>合言葉</h2><div class="row"><input id="k" placeholder="合言葉" style="flex:1"><button id="ks">開く</button></div></div>
+<p class="muted">「つないだ人」＝Googleアカウントとつないで使い始めた人（＝登録）。入口はチラシ・名刺などのQRに付けた ?from= の名前です。</p>
+</main><script>
+const U='https://pkgqeircrgzsqtmiyywv.supabase.co/rest/v1/rpc/sonoba_stats',K='sb_publishable_No3R3AVVRPybIdQL6TtQpw_OdCEJLLw';
+const SRC={dm:'DMチラシ',fax:'FAX',card:'名刺',ref:'紹介',pc:'パソコン案内',tiktok:'TikTok',instagram:'Instagram',line:'LINE',direct:'直接・不明'};
+const $=s=>document.querySelector(s),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let key='';{const m=/[#&]k=(\w+)/.exec(location.hash);if(m){key=m[1];try{localStorage.setItem('sn_stats',key)}catch(e){}history.replaceState(null,'',location.pathname)}else try{key=localStorage.getItem('sn_stats')||''}catch(e){}}
+async function load(){if(!key){$('#keybox').hidden=false;$('#sub').textContent='合言葉を入れてください';return}
+ const r=await fetch(U,{method:'POST',headers:{apikey:K,'content-type':'application/json'},body:JSON.stringify({k:key,days:+$('#days').value})});
+ if(!r.ok){$('#keybox').hidden=false;$('#sub').textContent='合言葉が違います';return}
+ const d=await r.json(),T=d.total;$('#keybox').hidden=true;$('#sub').textContent=$('#days').selectedOptions[0].text+'・'+new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})+'時点';
+ const rate=T.visitors?Math.round(T.links/T.visitors*1000)/10:0;
+ $('#out').innerHTML=`<div class="kpis"><div class="k"><b>${T.visitors}</b><span>来た人（端末数）</span></div><div class="k"><b>${T.links}</b><span>つないだ人（${rate}%）</span></div><div class="k"><b>${T.guides}</b><span>ガイドを終えた人</span></div></div>
+ <h2>入口ごと</h2><table><tr><th>入口</th><th>来た人</th><th>つないだ人</th></tr>${d.src.map(x=>`<tr><td>${esc(SRC[x.src]||x.src)}</td><td>${x.visitors}</td><td>${x.links}</td></tr>`).join('')||'<tr><td colspan="3">まだありません</td></tr>'}</table>
+ <h2>日ごと</h2><table><tr><th>日付</th><th>来た人</th><th>つないだ人</th></tr>${d.daily.slice().reverse().map(x=>`<tr><td>${x.d.slice(5).replace('-','/')}</td><td>${x.visitors}</td><td>${x.links}</td></tr>`).join('')||'<tr><td colspan="3">まだありません</td></tr>'}</table>`;
+}
+$('#re').onclick=load;$('#days').onchange=load;$('#ks').onclick=()=>{key=$('#k').value.trim().replace(/.*[#&]k=/,'');try{localStorage.setItem('sn_stats',key)}catch(e){}load()};
+load();
+</script></body></html>
